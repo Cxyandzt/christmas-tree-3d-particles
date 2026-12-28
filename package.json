@@ -1,0 +1,20 @@
+{
+  "name": "christmas-tree-3d-particles",
+  "version": "1.0.0",
+  "description": "Interactive 3D WebGL Particle Christmas Tree with Polaroid photo galaxy, offline MediaPipe hand gesture control, and Web Audio music box.",
+  "private": false,
+  "scripts": {
+    "start": "npx serve -l 8089 ."
+  },
+  "keywords": [
+    "threejs",
+    "webgl",
+    "christmas-tree",
+    "particles",
+    "mediapipe",
+    "hand-tracking",
+    "interactive",
+    "polaroid"
+  ],
+  "license": "MIT"
+}

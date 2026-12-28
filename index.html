@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Merry Christmas · 3D 粒子交互圣诞树</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,500&family=Great+Vibes&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="src/styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- 3D WebGL Canvas -->
+  <div id="canvas-container"></div>
+
+  <!-- Fullscreen Drag & Drop Overlay -->
+  <div id="drop-overlay" class="drop-overlay">
+    <div class="drop-overlay-box">🎄 松开鼠标，将照片立刻挂上 3D 圣诞树</div>
+  </div>
+
+  <!-- Top Calligraphy Header -->
+  <header class="hero-header">
+    <h1 id="hero-title" class="hero-title" contenteditable="true" spellcheck="false" title="点击可自定义祝福语">Merry Christmas</h1>
+    <div id="gesture-hint" class="gesture-hint">
+      <span class="dot"></span>
+      <span id="hint-text">点击「导入照片」或直接拖入图片 · 支持摄像头隔空手势与鼠标交互</span>
+    </div>
+  </header>
+
+  <!-- Top-Right Utility Controls -->
+  <div class="top-right-tools">
+    <button id="btn-open-manager" class="tool-pill hideable" title="打开照片导入与管理窗口">🗂️ 照片管理 (<span id="photo-count-badge">0</span>)</button>
+    <button id="btn-guide" class="tool-pill hideable" title="交互与手势说明">✨ 指南</button>
+    <button id="btn-clean" class="tool-pill" title="纯净观赏模式 (快捷键 H)">👁️ 纯净</button>
+    <button id="btn-fullscreen" class="tool-pill hideable" title="全屏显示">⛶ 全屏</button>
+  </div>
+
+  <!-- Startup & Manual Photo Import Modal -->
+  <section id="import-modal" class="import-modal visible" aria-label="手动导入照片">
+    <div class="import-card">
+      <div class="import-header">
+        <h2>🎄 选择照片，点亮你的 3D 圣诞树</h2>
+        <button id="btn-close-manager" class="import-close-btn" title="暂不导入，先看圣诞树">✕</button>
+      </div>
+      <p class="import-desc">
+        点击下方按钮打开系统文件管理器选择图片（支持 JPG / PNG / WebP），或直接把照片拖进窗口。所有照片仅在本地浏览器内存中渲染，不上传任何服务器。
+      </p>
+
+      <div class="import-actions">
+        <button id="btn-pick-files" class="import-action-btn primary">📂 打开文件选择器（多选照片）</button>
+        <button id="btn-pick-folder" class="import-action-btn">📁 选择整个照片文件夹</button>
+      </div>
+
+      <div class="photo-list-header">
+        <span id="manager-count-text">已导入 0 张照片（建议 10～36 张效果最佳）</span>
+        <button id="btn-clear-photos" class="clear-photos-btn">清空全部</button>
+      </div>
+
+      <div id="photo-thumb-grid" class="photo-thumb-grid">
+        <div class="photo-thumb-empty">点击此处或上方按钮打开文件选择器，也可直接拖入图片 ✨</div>
+      </div>
+
+      <div class="import-footer">
+        <button id="btn-start-viewing" class="dock-btn active">✨ 进入 3D 圣诞树</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Hidden Native File Inputs -->
+  <input id="photo-upload-input" type="file" accept="image/*" multiple hidden />
+  <input id="folder-upload-input" type="file" accept="image/*" webkitdirectory directory multiple hidden />
+
+  <!-- Gesture & Shortcut Guide Popover -->
+  <aside id="guide-modal" class="guide-modal">
+    <h3>手势与交互指南</h3>
+    <ul class="guide-list">
+      <li><span class="guide-key">📂 导入</span> 点击「导入照片」或直接拖拽图片到窗口</li>
+      <li><span class="guide-key">✊ 握拳</span> 粒子与照片聚拢成 3D 圣诞树</li>
+      <li><span class="guide-key">🖐️ 张手</span> 圣诞树绽放为 3D 悬浮星云</li>
+      <li><span class="guide-key">👋 挥手</span> 跟随手掌移动方向平滑旋转星云</li>
+      <li><span class="guide-key">🤏 捏合</span> 拇指与食指捏合，抓取并放大照片</li>
+      <li><span class="guide-key">✌️ 比耶</span> 快捷切换圣诞树梦幻配色主题</li>
+      <li><span class="guide-key">🖱️ 鼠标</span> 拖拽旋转、滚轮缩放、点击任意照片放大</li>
+      <li><span class="guide-key">⌨️ 键盘</span> 1聚拢 / 2散开 / T换肤 / M音乐 / H纯净</li>
+    </ul>
+  </aside>
+
+  <!-- Focused Photo Caption Bar -->
+  <div id="photo-caption-bar" class="photo-caption-bar">
+    <button id="btn-prev-photo" title="上一张">‹</button>
+    <span id="focused-caption">回忆照片</span>
+    <button id="btn-next-photo" title="下一张">›</button>
+    <button id="btn-close-photo" title="放回星云 (Esc)">✕</button>
+  </div>
+
+  <!-- Webcam PIP Panel -->
+  <section id="camera-panel" class="camera-panel">
+    <div class="camera-viewport">
+      <video id="webcam-video" autoplay playsinline muted></video>
+      <canvas id="hand-overlay" width="320" height="240"></canvas>
+    </div>
+    <div class="camera-footer">
+      <span>手势识别</span>
+      <span id="gesture-badge" class="gesture-badge">等待手势</span>
+    </div>
+  </section>
+
+  <!-- Floating Bottom Control Dock -->
+  <nav class="control-dock" aria-label="3D 圣诞树控制栏">
+    <div class="dock-group">
+      <button id="btn-mode-tree" class="dock-btn active" title="聚拢成圣诞树 (快捷键 1)">🎄 圣诞树</button>
+      <button id="btn-mode-galaxy" class="dock-btn" title="绽放成3D星云 (快捷键 2)">🌌 星云</button>
+      <button id="btn-mode-focus" class="dock-btn" title="随机放大一张照片 (快捷键 3)">🖼️ 看照片</button>
+    </div>
+
+    <div class="dock-divider"></div>
+
+    <div class="dock-group" title="切换配色主题 (快捷键 T)">
+      <button class="theme-swatch swatch-gold active" data-theme="gold" title="暖金圣诞"></button>
+      <button class="theme-swatch swatch-frost" data-theme="frost" title="冰晶粉青"></button>
+      <button class="theme-swatch swatch-aurora" data-theme="aurora" title="极光幻紫"></button>
+      <button class="theme-swatch swatch-noel" data-theme="noel" title="经典红绿"></button>
+    </div>
+
+    <div class="dock-divider"></div>
+
+    <div class="dock-group">
+      <button id="btn-camera" class="dock-btn" title="开启摄像头手势交互">📷 手势</button>
+      <button id="btn-music" class="dock-btn" title="播放/暂停圣诞音乐盒 (快捷键 M)">🎵 音乐</button>
+      <button id="btn-wish" class="dock-btn" title="许愿放一颗流星">🌠 许愿</button>
+      <button id="btn-snow" class="dock-btn active" title="切换飘雪">❄️ 飘雪</button>
+    </div>
+
+    <div class="dock-divider"></div>
+
+    <div class="dock-group">
+      <button id="btn-upload" class="dock-btn" title="打开文件管理器选择照片">📂 导入照片</button>
+      <button id="btn-folder" class="dock-btn" title="选择整个照片文件夹">📁 选文件夹</button>
+    </div>
+  </nav>
+
+  <!-- Toast -->
+  <div id="toast" class="toast"></div>
+
+  <script type="module" src="src/app.js"></script>
+</body>
+</html>
